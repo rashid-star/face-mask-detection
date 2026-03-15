@@ -1,71 +1,139 @@
 import os
+
 import cv2
+import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.model_selection import train_test_split
+from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, ReduceLROnPlateau
+from tensorflow.keras.preprocessing.image import ImageDataGenerator
 
-from model import build_model
-
-
-dataset_path = "dataset"
-
-data = []
-labels = []
+from model import IMAGE_SIZE, build_model
 
 
-# Load images
-for category in ["with_mask", "without_mask"]:
-
-    path = os.path.join(dataset_path, category)
-
-    label = 0 if category == "with_mask" else 1
-
-    for img in os.listdir(path):
-
-        img_path = os.path.join(path, img)
-
-        image = cv2.imread(img_path)
-
-        image = cv2.resize(image, (128,128))
-
-        data.append(image)
-        labels.append(label)
+DATASET_PATH = "dataset"
+MODEL_PATH = "mask_detector_model.keras"
+CLASS_NAMES = ["with_mask", "without_mask"]
 
 
-# Convert to numpy arrays
-data = np.array(data) / 255.0
-labels = np.array(labels)
+def load_dataset(dataset_path):
+    data = []
+    labels = []
+
+    for category in CLASS_NAMES:
+        folder_path = os.path.join(dataset_path, category)
+        label = 0 if category == "with_mask" else 1
+
+        if not os.path.isdir(folder_path):
+            raise FileNotFoundError(f"Missing dataset folder: {folder_path}")
+
+        for image_name in os.listdir(folder_path):
+            image_path = os.path.join(folder_path, image_name)
+            image = cv2.imread(image_path)
+
+            if image is None:
+                print(f"Skipping unreadable image: {image_path}")
+                continue
+
+            image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            image = cv2.resize(image, IMAGE_SIZE)
+            image = image.astype("float32") / 255.0
+
+            data.append(image)
+            labels.append(label)
+
+    return np.array(data), np.array(labels)
 
 
-# Split dataset
-X_train, X_test, y_train, y_test = train_test_split(
-    data, labels, test_size=0.2, random_state=42
-)
+def plot_history(history):
+    plt.figure(figsize=(10, 4))
 
-print("Training samples:", len(X_train))
-print("Testing samples:", len(X_test))
+    plt.subplot(1, 2, 1)
+    plt.plot(history.history["accuracy"], label="Train Accuracy")
+    plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+    plt.title("Accuracy")
+    plt.xlabel("Epoch")
+    plt.ylabel("Accuracy")
+    plt.legend()
 
+    plt.subplot(1, 2, 2)
+    plt.plot(history.history["loss"], label="Train Loss")
+    plt.plot(history.history["val_loss"], label="Validation Loss")
+    plt.title("Loss")
+    plt.xlabel("Epoch")
+    plt.ylabel("Loss")
+    plt.legend()
 
-# Build CNN model
-model = build_model()
-
-
-# Train the model
-history = model.fit(
-    X_train,
-    y_train,
-    validation_data=(X_test, y_test),
-    epochs=10,
-    batch_size=32
-)
-
-
-# Evaluate model
-loss, accuracy = model.evaluate(X_test, y_test)
-
-print("Test Accuracy:", accuracy)
+    plt.tight_layout()
+    plt.show()
 
 
-# Save trained model
-model.save("mask_detector_model.keras")
+def main():
+    print("Loading dataset...")
+    data, labels = load_dataset(DATASET_PATH)
 
-print("Model saved successfully")
+    print(f"Total samples: {len(data)}")
+    print(f"With mask: {np.sum(labels == 0)}")
+    print(f"Without mask: {np.sum(labels == 1)}")
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        data,
+        labels,
+        test_size=0.2,
+        random_state=42,
+        stratify=labels,
+    )
+
+    print("Training samples:", len(X_train))
+    print("Testing samples:", len(X_test))
+
+    train_datagen = ImageDataGenerator(
+        rotation_range=20,
+        zoom_range=0.15,
+        width_shift_range=0.1,
+        height_shift_range=0.1,
+        horizontal_flip=True,
+        validation_split=0.1,
+    )
+
+    train_generator = train_datagen.flow(
+        X_train,
+        y_train,
+        batch_size=32,
+        subset="training",
+    )
+
+    validation_generator = train_datagen.flow(
+        X_train,
+        y_train,
+        batch_size=32,
+        subset="validation",
+    )
+
+    model = build_model(input_shape=(IMAGE_SIZE[0], IMAGE_SIZE[1], 3))
+    model.summary()
+
+    callbacks = [
+        EarlyStopping(monitor="val_loss", patience=4, restore_best_weights=True),
+        ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=2, verbose=1),
+        ModelCheckpoint(MODEL_PATH, monitor="val_loss", save_best_only=True),
+    ]
+
+    history = model.fit(
+        train_generator,
+        validation_data=validation_generator,
+        epochs=20,
+        callbacks=callbacks,
+    )
+
+    loss, accuracy = model.evaluate(X_test, y_test, verbose=0)
+    print(f"Test Loss: {loss:.4f}")
+    print(f"Test Accuracy: {accuracy:.4f}")
+
+    model.save(MODEL_PATH)
+    print(f"Model saved to {MODEL_PATH}")
+
+    plot_history(history)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,315 +1,108 @@
-# 😷 Face Mask Detection AI
+# Face Mask Detection AI
 
-Face Mask Detection AI is a **Computer Vision and Deep Learning project** that detects whether a person is wearing a face mask using a **Convolutional Neural Network (CNN)**.
+This project trains a Convolutional Neural Network (CNN) to classify face images into two classes:
 
-The system uses **OpenCV** for real-time face detection and a **TensorFlow/Keras CNN model** trained on a dataset of masked and unmasked faces.
+- `with_mask`
+- `without_mask`
 
-The trained model predicts whether a detected face is wearing a mask and displays the result in real time using the system webcam.
+It also includes a real-time webcam app that detects faces with OpenCV and runs the trained model on each detected face.
 
-This project demonstrates how **deep learning models can be integrated with computer vision pipelines to build real-time AI applications.**
+## Project Structure
 
----
-
-# 🚀 Features
-
-• Real-time face detection using webcam
-• CNN-based mask classification
-• Deep learning model trained using TensorFlow/Keras
-• Confidence score prediction
-• Image preprocessing and normalization
-• Real-time prediction overlay on webcam video
-• Modular project structure suitable for scaling
-
----
-
-# 🧠 How the System Works
-
-The application follows a **computer vision inference pipeline**.
-
-User opens the webcam → faces are detected → each face is passed to the CNN model → the model predicts whether a mask is present.
-
-### AI Pipeline
-
-```
-Webcam Input
-      │
-      ▼
-OpenCV Face Detection
-      │
-      ▼
-Face Cropping
-      │
-      ▼
-Image Preprocessing
-(Resize + Normalize)
-      │
-      ▼
-CNN Model Prediction
-      │
-      ▼
-Mask / No Mask Classification
-      │
-      ▼
-Display Result with Confidence Score
-```
-
----
-
-# 🧱 Project Architecture
-
-```
-face-mask-detection-ai
-│
-├── dataset
-│   ├── with_mask
-│   └── without_mask
-│
-├── src
-│   ├── train.py
+```text
+face-mask-detection-ai/
+├── dataset/
+│   ├── with_mask/
+│   └── without_mask/
+├── src/
 │   ├── model.py
+│   ├── train.py
 │   └── detect.py
-│
+├── mask_detector_model.keras
 ├── requirements.txt
-├── .gitignore
 └── README.md
 ```
 
----
+## How It Works
 
-# 📂 Dataset
+### Training pipeline
 
-The dataset contains two categories of images:
+1. Load images from the dataset.
+2. Resize every image to `128x128`.
+3. Normalize pixel values to the range `0-1`.
+4. Split the dataset into training and testing sets.
+5. Apply data augmentation to training images.
+6. Train the CNN model.
+7. Save the best trained model as `mask_detector_model.keras`.
 
-| Class        | Description          |
-| ------------ | -------------------- |
-| with_mask    | Faces wearing a mask |
-| without_mask | Faces without a mask |
+### Real-time detection pipeline
 
-Images are resized to **128 × 128 pixels** before training.
+1. Open the webcam.
+2. Detect faces using OpenCV Haar Cascade.
+3. Crop each face from the frame.
+4. Resize and normalize the face image.
+5. Pass it to the trained model.
+6. Show `Mask` or `No Mask` with confidence on the screen.
 
-Dataset preprocessing steps:
+## Model Improvements in This Version
 
-• Image loading using OpenCV
-• Image resizing
-• Pixel normalization
-• Train-test split
+Compared to the original version, the model and training script now include:
 
-Example structure:
+- `BatchNormalization`
+- `GlobalAveragePooling2D`
+- `Dropout`
+- `ImageDataGenerator` augmentation
+- `EarlyStopping`
+- `ReduceLROnPlateau`
+- `ModelCheckpoint`
 
-```
-dataset
-│
-├── with_mask
-│   ├── image1.jpg
-│   ├── image2.jpg
-│
-└── without_mask
-    ├── image1.jpg
-    ├── image2.jpg
-```
+These changes help training become more stable and reduce overfitting.
 
----
+## Installation
 
-# 🧠 Deep Learning Model
-
-The model used in this project is a **Convolutional Neural Network (CNN)** designed for binary image classification.
-
-### CNN Architecture
-
-```
-Input Image (128x128x3)
-
-Conv2D (32 filters)
-ReLU Activation
-MaxPooling
-
-Conv2D (64 filters)
-ReLU Activation
-MaxPooling
-
-Conv2D (128 filters)
-ReLU Activation
-MaxPooling
-
-Flatten Layer
-
-Dense Layer (128 neurons)
-Dropout Layer
-
-Output Layer (Sigmoid)
-```
-
----
-
-# ⚙️ Training Process
-
-The training pipeline performs the following steps:
-
-1. Load dataset images
-2. Resize images to 128×128
-3. Normalize pixel values (0–1)
-4. Split dataset into training and testing sets
-5. Train CNN model using TensorFlow/Keras
-6. Evaluate model performance
-7. Save trained model for inference
-
-Example training output:
-
-```
-Training samples: 6042
-Testing samples: 1511
-
-Test Accuracy: 0.95
-```
-
-The trained model is saved as:
-
-```
-mask_detector_model.keras
-```
-
----
-
-# 🖥️ Real-Time Face Mask Detection
-
-The application uses **OpenCV Haar Cascade Face Detection** to detect faces in webcam frames.
-
-For each detected face:
-
-1. Face is cropped from the frame
-2. Image is resized to 128×128
-3. Pixel values are normalized
-4. The CNN model predicts mask presence
-5. A bounding box and label are displayed
-
-Example output:
-
-```
-Mask 97.45%
-No Mask 92.31%
-```
-
-Green box → Mask detected
-Red box → No mask detected
-
----
-
-# 📦 Installation
-
-Clone the repository:
-
-```
-git clone https://github.com/YOUR_USERNAME/face-mask-detection-ai.git
-```
-
-Navigate to the project folder:
-
-```
-cd face-mask-detection-ai
-```
-
-Create virtual environment (optional):
-
-```
-python -m venv venv
-```
-
-Activate environment:
-
-Windows
-
-```
-venv\Scripts\activate
-```
-
-Install dependencies:
-
-```
+```bash
 pip install -r requirements.txt
 ```
 
----
+## Train the Model
 
-# ▶️ Training the Model
-
-Run:
-
-```
+```bash
 python src/train.py
 ```
 
-The script will:
+What the script does:
 
-• preprocess dataset
-• train CNN model
-• evaluate accuracy
-• save the trained model
+- loads the dataset
+- prints class counts
+- trains the model
+- evaluates on the test set
+- saves the trained model
+- shows training graphs
 
----
+## Run Real-Time Detection
 
-# 🎥 Run Real-Time Detection
-
-Run:
-
-```
+```bash
 python src/detect.py
 ```
 
-The webcam will start and display predictions for detected faces.
+Press `q` to close the webcam window.
 
-Press **Q** to exit.
+If the webcam does not open, change this line in `src/detect.py`:
 
----
+```python
+cap = cv2.VideoCapture(0)
+```
 
-# 🧰 Tech Stack
+to:
 
-Programming Language
+```python
+cap = cv2.VideoCapture(1)
+```
 
-Python
+## Next Learning Steps
 
-Deep Learning Framework
+After you understand this version, a good next step is transfer learning with:
 
-TensorFlow / Keras
-
-Computer Vision
-
-OpenCV
-
-Data Processing
-
-NumPy
-
-Machine Learning Utilities
-
-Scikit-learn
-
----
-
-# 📊 Model Performance
-
-Test Accuracy achieved:
-
-**~95–96%**
-
-This performance is achieved using a basic CNN architecture without advanced techniques such as transfer learning.
-
----
-
-# 🔮 Future Improvements
-
-Possible upgrades for the project:
-
-• Use MobileNetV2 or ResNet for higher accuracy
-• Deploy as a web application using Streamlit
-• Add multi-face tracking
-• Optimize for edge devices
-• Deploy using Docker or cloud platforms
-
----
-
-# 👨‍💻 Author
-
-**Khan Hammad Abdul Wahab**
-
-AI / Machine Learning Enthusiast
-Focused on building real-world AI applications using Python, Deep Learning, and modern AI frameworks.
+- `MobileNetV2`
+- `ResNet50`
+- `EfficientNet`
